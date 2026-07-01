@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  ADMIN
+  STUDENT
+}
+
+enum QuestionDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model Role {
+  id        String   @id @default(cuid())
+  name      RoleName @unique
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id              String        @id @default(cuid())
+  username        String        @unique
+  email           String        @unique
+  passwordHash    String
+  roleId          String
+  role            Role          @relation(fields: [roleId], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  testAttempts    TestAttempt[]
+  bookmarks       Bookmark[]
+  achievements    Achievement[]
+  activities      ActivityLog[]
+  settings        Setting?
+  wrongAnswers    WrongAnswer[]
+
+  @@index([roleId])
+}
+
+model Subject {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  slug         String   @unique
+  description  String?
+  isActive     Boolean  @default(true)
+  levels       Level[]
+  categories   Category[]
+  tests        Test[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Level {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  code         String   @unique
+  subjectId    String
+  subject      Subject  @relation(fields: [subjectId], references: [id])
+  categories   Category[]
+  tests        Test[]
+  questions    Question[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([subjectId])
+}
+
+model Category {
+  id           String      @id @default(cuid())
+  name         String      @unique
+  slug         String      @unique
+  subjectId    String
+  subject      Subject     @relation(fields: [subjectId], references: [id])
+  levelId      String?
+  level        Level?      @relation(fields: [levelId], references: [id])
+  tests        Test[]
+  questions    Question[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([subjectId])
+  @@index([levelId])
+}
+
+model Topic {
+  id           String      @id @default(cuid())
+  name         String      @unique
+  questions    Question[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Test {
+  id              String        @id @default(cuid())
+  title           String
+  description     String?
+  subjectId       String
+  levelId         String?
+  categoryId      String?
+  subject         Subject       @relation(fields: [subjectId], references: [id])
+  level           Level?        @relation(fields: [levelId], references: [id])
+  category        Category?     @relation(fields: [categoryId], references: [id])
+  questions       Question[]
+  testAttempts    TestAttempt[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([subjectId])
+  @@index([levelId])
+  @@index([categoryId])
+}
+
+model Question {
+  id               String               @id @default(cuid())
+  content          String
+  explanation      String?
+  difficulty       QuestionDifficulty   @default(EASY)
+  imageUrl         String?
+  topicId          String?
+  levelId          String?
+  categoryId       String?
+  testId           String?
+  topic            Topic?               @relation(fields: [topicId], references: [id])
+  level            Level?               @relation(fields: [levelId], references: [id])
+  category         Category?            @relation(fields: [categoryId], references: [id])
+  test             Test?                @relation(fields: [testId], references: [id])
+  options          Option[]
+  answers          Answer[]
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([difficulty])
+  @@index([topicId])
+  @@index([levelId])
+  @@index([categoryId])
+  @@index([testId])
+}
+
+model Option {
+  id           String    @id @default(cuid())
+  text         String
+  isCorrect    Boolean   @default(false)
+  questionId   String
+  question     Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([questionId])
+}
+
+model TestAttempt {
+  id                String      @id @default(cuid())
+  userId            String
+  testId            String
+  score             Int
+  totalQuestions    Int
+  status            String
+  startedAt         DateTime    @default(now())
+  completedAt       DateTime?
+  answers           Answer[]
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test              Test        @relation(fields: [testId], references: [id], onDelete: Cascade)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([testId])
+}
+
+model Answer {
+  id             String       @id @default(cuid())
+  testAttemptId  String
+  questionId     String
+  selectedOption String?
+  isCorrect      Boolean
+  testAttempt    TestAttempt  @relation(fields: [testAttemptId], references: [id], onDelete: Cascade)
+  question       Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([testAttemptId])
+  @@index([questionId])
+}
+
+model Bookmark {
+  id           String   @id @default(cuid())
+  userId       String
+  questionId   String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, questionId])
+  @@index([userId])
+}
+
+model Achievement {
+  id           String   @id @default(cuid())
+  userId       String
+  title        String
+  description  String?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model ActivityLog {
+  id           String   @id @default(cuid())
+  userId       String
+  action       String
+  details      String?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Setting {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model WrongAnswer {
+  id           String   @id @default(cuid())
+  userId       String
+  questionId   String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model ImportHistory {
+  id           String   @id @default(cuid())
+  source       String
+  fileName     String
+  importedAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
