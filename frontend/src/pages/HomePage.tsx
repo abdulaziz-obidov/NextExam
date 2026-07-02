@@ -8,6 +8,11 @@ export function HomePage() {
           <p className="mt-6 max-w-2xl text-lg text-slate-300">
             A production-ready architecture for exams, quizzes, analytics, and admin operations.
           </p>
+          <div className="mt-6 flex gap-3">
+            <a href="/auth" className="rounded-lg bg-cyan-500 px-4 py-2 text-slate-900 font-semibold">Sign In / Register</a>
+            <a href="/student" className="rounded-lg border border-white/10 px-4 py-2">Student Dashboard</a>
+            <a href="/admin" className="rounded-lg border border-white/10 px-4 py-2">Admin Dashboard</a>
+          </div>
         </section>
 
         <section className="grid gap-6 md:grid-cols-3">
